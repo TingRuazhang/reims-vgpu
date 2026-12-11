@@ -22,6 +22,19 @@ and runs macOS VMs for you.
 
 *arm64 macOS 26 Tahoe guest on an Apple Silicon host.*
 
+## Experimental shared input staging
+
+This branch pins the Vulkan backend to [a tested runtime revision](https://github.com/TingRuazhang/metal2vulkan/commit/ea0b71b657ca01b4e78718c2c20409d164a59ecb). Build the host from this branch following the instructions below. A stock binary does not contain the change.
+
+On a discrete GPU, a compute kernel that repeatedly reads shared system memory can benefit from a private copy. The experiment is disabled by default.
+
+1. Launch the host with `M2V_STAGE_READ_TRACE=1` to inspect the module digest and buffer layout. This diagnostic reports metadata for a bounded set of shader modules.
+2. Identify a read-only input with significant reuse and verify its slot against the actual workload. The order can differ from the application's argument order.
+3. On the next launch set `M2V_STAGE_READ=<64-hex-module-digest>:<decimal-slot>`. Remove the trace option for normal use. Check for the `m2v-read-staged` message with tracing enabled when verifying a match.
+4. Compare output and throughput against the same workload with both variables unset. Unset both and restart the host to disable the experiment.
+
+The runtime copies eligible 1–16 MiB buffers before each serial direct dispatch. It retains at most four independent scratch allocations and falls back to the existing binding when the operation cannot safely use the copy. Single-pass reads can get slower. This experiment does not accelerate render passes.
+
 ## Getting started
 
 We don't ship disk images: macOS comes straight from Apple. `reims-ctl` downloads the installer
