@@ -22,9 +22,27 @@ and runs macOS VMs for you.
 
 *arm64 macOS 26 Tahoe guest on an Apple Silicon host.*
 
-## Experimental shared input staging
+## Experimental graphics branch
 
-This branch pins the Vulkan backend to [a tested runtime revision](https://github.com/TingRuazhang/metal2vulkan/commit/ea0b71b657ca01b4e78718c2c20409d164a59ecb). Build the host from this branch following the instructions below. A stock binary does not contain the change.
+This branch pins the [Vulkan runtime](https://github.com/TingRuazhang/metal2vulkan/commit/21ac14e885281b487a1df19dc5fba5ee36977bd9) that can omit an old host texture upload before a complete colour replacement. A full clear of a single colour target, a whole buffer-to-texture copy, or a whole image blit may qualify. The runtime verifies the destination extent, tracks aliases and preserves the final write-back. Partial updates, attachment loads and unsupported layouts keep the existing transfers.
+
+The graphics change is automatic in a host built from this branch. It is independent of the optional compute controls below. It applies to copied host imports, so an image that stays on the GPU or is already mapped in place need not show a speedup. For a control build use the parent branch with the same guest, display and power conditions.
+
+### Reproduce the surface test
+
+Build [the Metal probe](tests/performance/shared-surface.mm) once in the macOS guest and run the same binary with each host. Run each storage type separately.
+
+```sh
+clang++ -std=c++17 -O2 -fobjc-arc -framework Foundation -framework Metal -framework IOSurface tests/performance/shared-surface.mm -o shared-surface
+./shared-surface buffer 5
+./shared-surface surface 5
+```
+
+Each case warms up four times and records 36 command-buffer completions per group. The probe checks the complete visible image and row padding after each group, outside the timing loop. Compare medians across groups within the same storage type. Timings include encoding and completion waits. They exclude the CPU check and its surface lock. They do not measure physical display refresh.
+
+### Optional compute input staging
+
+This branch pins the Vulkan backend to [a tested runtime revision](https://github.com/TingRuazhang/metal2vulkan/commit/21ac14e885281b487a1df19dc5fba5ee36977bd9). Build the host from this branch following the instructions below. A stock binary does not contain the change.
 
 On a discrete GPU, a compute kernel that repeatedly reads shared system memory can benefit from a private copy. The experiment is disabled by default.
 
@@ -33,7 +51,7 @@ On a discrete GPU, a compute kernel that repeatedly reads shared system memory c
 3. On the next launch set `M2V_STAGE_READ=<64-hex-module-digest>:<decimal-slot>`. Remove the trace option for normal use. Check for the `m2v-read-staged` message with tracing enabled when verifying a match.
 4. Compare output and throughput against the same workload with both variables unset. Unset both and restart the host to disable the experiment.
 
-The runtime copies eligible 1–16 MiB buffers before each serial direct dispatch. It retains at most four independent scratch allocations and falls back to the existing binding when the operation cannot safely use the copy. Single-pass reads can get slower. This experiment does not accelerate render passes.
+The runtime copies eligible 1–16 MiB buffers before each serial direct dispatch. It retains at most four independent scratch allocations and falls back to the existing binding when the operation cannot safely use the copy. Single-pass reads can get slower. The compute option only affects eligible direct dispatches.
 
 ## Getting started
 
