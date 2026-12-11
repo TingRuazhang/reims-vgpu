@@ -24,9 +24,9 @@ and runs macOS VMs for you.
 
 ## Experimental graphics branch
 
-This branch pins the [Vulkan runtime](https://github.com/TingRuazhang/metal2vulkan/commit/21ac14e885281b487a1df19dc5fba5ee36977bd9) that can omit an old host texture upload before a complete colour replacement. A full clear of a single colour target, a whole buffer-to-texture copy, or a whole image blit may qualify. The runtime verifies the destination extent, tracks aliases and preserves the final write-back. Partial updates, attachment loads and unsupported layouts keep the existing transfers.
+This branch pins the [Vulkan runtime](https://github.com/TingRuazhang/metal2vulkan/commit/1f2fce66a78414bc6845db4e3ae6351f9ebc5f11) that can omit an old host texture upload before a complete colour replacement. A full clear of a single colour target, a whole buffer-to-texture copy, or a whole image blit may qualify. The runtime verifies the destination extent, tracks aliases and preserves the final write-back. Partial updates, attachment loads and unsupported layouts keep the existing transfers.
 
-The graphics change is automatic in a host built from this branch. It is independent of the optional compute controls below. It applies to copied host imports, so an image that stays on the GPU or is already mapped in place need not show a speedup. For a control build use the parent branch with the same guest, display and power conditions.
+The graphics change is automatic in a host built from this branch. It is independent of the optional compute controls below. This covers host memory imports and ordinary shared targets that lack linear tiling features. An image that stays on the GPU or is already mapped in place need not show a speedup. For a control build use the `perf/shared-read-staging` branch with the same guest, display and power conditions.
 
 ### Reproduce the surface test
 
@@ -42,7 +42,7 @@ Each case warms up four times and records 36 command-buffer completions per grou
 
 ### Optional compute input staging
 
-This branch pins the Vulkan backend to [a tested runtime revision](https://github.com/TingRuazhang/metal2vulkan/commit/21ac14e885281b487a1df19dc5fba5ee36977bd9). Build the host from this branch following the instructions below. A stock binary does not contain the change.
+This branch pins the Vulkan backend to [a tested runtime revision](https://github.com/TingRuazhang/metal2vulkan/commit/1f2fce66a78414bc6845db4e3ae6351f9ebc5f11). Build the host from this branch following the instructions below. A stock binary does not contain the change.
 
 On a discrete GPU, a compute kernel that repeatedly reads shared system memory can benefit from a private copy. The experiment is disabled by default.
 
